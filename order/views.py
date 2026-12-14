@@ -366,9 +366,10 @@ def verify_payment(request):
 
 
 
+@login_required
 def order_list(request):
     user= request.user
-    orders= Order.objects.filter(user=user)
+    orders= Order.objects.filter(buyer=user)
     return render(request, 'order_list.html', {'orders':orders})
 
 

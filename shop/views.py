@@ -21,6 +21,10 @@ def product_list(request, category_slug=None):
         products = products.filter(description__icontains=gender)
 
     # فیلتر موجودی
+    query = request.GET.get("q", "").strip()
+    if query:
+        products = products.filter(name__icontains=query)
+
     available = request.GET.get("available")
     if available == "1":
         products = products.filter(inventory__gt=0)

@@ -1,99 +1,76 @@
-{% extends  'parent/base.html' %}
-{% load static %}
-{% block title %}product deatil{% endblock title %}
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
 
-
+{% block title %}{{ product.name }}{% endblock %}
 
 {% block content %}
-    <div class="header">
-        <h1>جزییات محصول</h1>
+    <div class="crumb">
+        <a href="{% url 'shop:product_list' %}">خانه</a> /
+        <a href="{{ product.category.get_absolute_url }}">{{ product.category }}</a> /
+        {{ product.name }}
     </div>
-    
-    
-    <div class="product-container">
 
-        <div class="product-detail">
-            <h2>{{product.name}}</h2>
-            <p>دسته بندی:{{product.category}}</p>
-            <p>موجودی:{{product.inventory}}</p>
-            <ul>
-                {% for f in product.feature.all %}
-                    <li>{{f.name}}:{{f.value}}</li>
-                {% endfor %}
-            </ul>
-            <div class="price">
-                <span class="orginal-price">قیمت:{{ product.price }}</span>
-                <br>
-                <span class="discount-price">قیمت پس از تخفیف:{{ product.new_price }}</span>
-            </div>
-            <br>
-            <button type="button" class="add-cart" id="add-cart">Add to Cart</button>
+    <div class="two">
+        <div>
+            {% with images=product.images.all %}
+                {% if images %}
+                    <img class="photo" id="main-photo" src="{{ images.0.image_field.url }}" alt="{{ product.name }}">
+                    {% if images|length > 1 %}
+                        <div class="thumbs">
+                            {% for img in images %}
+                                <button type="button" data-src="{{ img.image_field.url }}">
+                                    <img src="{{ img.image_field.url }}" alt="{{ img.title }}">
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="noimg photo">بدون تصویر</div>
+                {% endif %}
+            {% endwith %}
         </div>
 
-        <div class="product-images">
-            {% for img in product.images.all %}
-                <img class="pic2" src="{{img.image_field.url}}">
+        <div class="box">
+            <div class="muted">{{ product.category }}</div>
+            <h1>{{ product.name }}</h1>
+            {% if product.inventory %}
+                <div class="stock">● موجود در انبار</div>
+            {% else %}
+                <div class="stock out">● ناموجود</div>
+            {% endif %}
+
+            <div class="price">
+                <div>
+                    {% if product.off %}<s>{{ product.price|toman }}</s>{% endif %}
+                    <b>{{ product.new_price|toman }} <small>تومان</small></b>
+                </div>
+                {% if product.off %}<span class="badge">٪{{ product|off_percent|fa_number }} تخفیف</span>{% endif %}
+            </div>
+
+            <button type="button" class="btn full" id="add-cart" data-url="{% url 'cart:add_to_cart' product.id %}" {% if not product.inventory %}disabled{% endif %}>
+                افزودن به سبد خرید
+            </button>
+
+            {% with features=product.feature.all %}
+                {% if features %}
+                    <h3>ویژگی‌ها</h3>
+                    {% for f in features %}
+                        <div class="row"><span class="muted">{{ f.name }}</span><span>{{ f.value }}</span></div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <h3>توضیحات</h3>
+            <p>{{ product.description|linebreaksbr }}</p>
+        </div>
+    </div>
+
+    {% if similar_post %}
+        <h2>کالاهای مشابه</h2>
+        <div class="grid">
+            {% for product in similar_post %}
+                {% include 'partials/product_card.html' %}
             {% endfor %}
         </div>
-
-    </div>
-    <div class="product-description">
-        <h2>توضیحات محصول</h2>
-        <p>{{product.description}}</p>
-    </div>
-
-    <div class="product-similar">
-        <h2>کالا های مشابه</h2>
-        {% for product in similar_post  %}
-            <div class="product-similar-info">
-                <img src= {{ product.images.first.image_field.url }} class="pic2">
-                <h5>{{ product.name }}</h5>
-                <br>
-                <span class="orginal-price"> تومان{{ product.price }}</span>
-                <br>
-                <span class="discount-price">تومان{{ product.new_price }}</span>
-                <p>موجودی انبار: {{ product.inventory }} عدد</p>
-            </div>
-        {% empty %}
-            <p>محصول مشابهی وجود ندارد</p>
-        {% endfor %}
-    </div>
-
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script>
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
-            }
-            return cookieValue;
-        }
-        $(document).ready(function(){
-            $('#add-cart').click(function(){
-                $.ajax({
-                    type: 'POST',
-                    url: "{% url 'cart:add_to_cart' product.id %}",
-                    headers: {
-                        'X-CSRFToken': getCookie('csrftoken')
-                    },
-                    success: function(data){
-                        $('#item_count').text(data.item_count + " items");
-                        $('#total_price').text(data.total_price);
-                    },
-                    error: function(xhr, status, error){
-                        console.log('Ajax error:', error);
-                    }
-                });
-            });
-        })
-    </script>
+    {% endif %}
 {% endblock %}
-

@@ -23,4 +23,8 @@ class OrderCreateForm(forms.ModelForm):
     class Meta:
         model= Order
         fields=['firstname', 'lastname', 'phone', 'address', 'postal_code', 'province', 'city']
+        labels = {
+            'firstname': 'نام', 'lastname': 'نام خانوادگی', 'phone': 'شماره موبایل',
+            'address': 'نشانی', 'postal_code': 'کد پستی', 'province': 'استان', 'city': 'شهر',
+        }
         

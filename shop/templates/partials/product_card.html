@@ -1,0 +1,25 @@
+{% load shop_extras %}
+<a class="card" href="{{ product.get_absolute_url }}">
+    {% with image=product.images.all.0 %}
+        {% if image %}
+            <img src="{{ image.image_field.url }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}
+            <div class="noimg">بدون تصویر</div>
+        {% endif %}
+    {% endwith %}
+    <div class="in">
+        <div class="muted">{{ product.category }}</div>
+        <h3>{{ product.name }}</h3>
+        <div class="price">
+            <div>
+                {% if product.off %}<s>{{ product.price|toman }}</s>{% endif %}
+                <b>{{ product.new_price|toman }} <small>تومان</small></b>
+            </div>
+            {% if product.inventory == 0 %}
+                <span class="badge gray">ناموجود</span>
+            {% elif product.off %}
+                <span class="badge">٪{{ product|off_percent|fa_number }}</span>
+            {% endif %}
+        </div>
+    </div>
+</a>

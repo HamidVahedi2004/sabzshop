@@ -1,18 +1,22 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>shop |{% block title %}{% endblock %}</title>
-    <link rel="stylesheet" type="text/css" href= "{% static 'css/base.css' %}">
+    <title>{% block title %}فروشگاه پوشاک و کفش{% endblock %} | سبزشاپ</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
     {% block head %}{% endblock %}
 </head>
 <body>
-{% include 'partials/header.html' %}
-{% include 'partials/navigation.html' %}
-{% block content %}{% endblock %}
-{% include 'partials/footer.html' %}   
+    {# توکن CSRF برای درخواست‌های AJAX؛ برای بازدیدکننده جدید هم کوکی می‌سازد #}
+    {% csrf_token %}
+    {% include 'partials/header.html' %}
+    <main class="wrap">
+        {% block content %}{% endblock %}
+    </main>
+    {% include 'partials/footer.html' %}
+    <div class="toast" id="toast" role="status"></div>
+    <script src="{% static 'js/main.js' %}"></script>
 </body>
 </html>

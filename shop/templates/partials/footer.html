@@ -1,0 +1,22 @@
+{% load shop_extras %}
+{% nav_categories as categories %}
+<footer class="site-footer">
+    <div class="wrap cols">
+        <div>
+            <b>سبزشاپ</b>
+            <p>فروشگاه آنلاین پوشاک و کفش</p>
+        </div>
+        <div>
+            <b>دسته‌بندی‌ها</b>
+            {% for c in categories %}
+                <a href="{{ c.get_absolute_url }}">{{ c.name }}</a>
+            {% endfor %}
+        </div>
+        <div>
+            <b>دسترسی سریع</b>
+            <a href="{% url 'shop:product_list' %}">همه محصولات</a>
+            <a href="{% url 'cart:cart_detail' %}">سبد خرید</a>
+        </div>
+        {# شماره تماس، آدرس و نماد اعتماد واقعی خود را اینجا اضافه کنید #}
+    </div>
+</footer>
