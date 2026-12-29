@@ -1,0 +1,23 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}فروشگاه پوشاک و کفش{% endblock %} | مدرن شاپ</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {# توکن CSRF برای درخواست‌های AJAX؛ برای بازدیدکننده جدید هم کوکی می‌سازد #}
+    {% csrf_token %}
+    {% include 'partials/header.html' %}
+    <main class="wrap">
+        {% block content %}{% endblock %}
+    </main>
+    {% include 'partials/footer.html' %}
+    <div class="toast" id="toast" role="status"></div>
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

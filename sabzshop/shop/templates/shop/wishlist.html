@@ -1,0 +1,21 @@
+{% extends 'parent/base.html' %}
+
+{% block title %}علاقه‌مندی‌های من{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">علاقه‌مندی‌های من</h1>
+    <div data-wishlist-page>
+        {% if products %}
+            <div class="grid">
+                {% for product in products %}
+                    {% include 'partials/product_card.html' %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty box">
+                <p>هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.<br>روی علامت قلب کنار هر محصول بزنید تا اینجا ذخیره شود.</p>
+                <a class="btn" href="{% url 'shop:product_list' %}">دیدن محصولات</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,6 @@
+﻿env/
+__pycache__/
+*.pyc
+db.sqlite3
+sabzshop/local_settings.py
+staticfiles/

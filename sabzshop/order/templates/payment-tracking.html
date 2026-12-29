@@ -1,0 +1,18 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}نتیجه پرداخت{% endblock %}
+
+{% block content %}
+<div class="box auth">
+    {% if success %}
+        <h1>پرداخت موفق بود</h1>
+        <div class="row"><span class="muted">شماره پیگیری</span><span>{{ ref_number }}</span></div>
+        <div class="row"><span class="muted">شماره سفارش</span><span>{{ order_id|fa_number }}</span></div>
+    {% else %}
+        <h1>پرداخت ناموفق بود</h1>
+        <p class="muted">{{ message }}</p>
+        <a class="back" href="{% url 'cart:cart_detail' %}">بازگشت به سبد خرید</a>
+    {% endif %}
+    <a class="btn full" href="{% url 'shop:product_list' %}">بازگشت به فروشگاه</a>
+</div>
+{% endblock %}

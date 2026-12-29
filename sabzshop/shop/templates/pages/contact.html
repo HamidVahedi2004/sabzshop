@@ -1,0 +1,16 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}تماس با ما{% endblock %}
+
+{% block content %}
+{% site_info as info %}
+<h1 class="page-title">تماس با ما</h1>
+<div class="box prose">
+    <p>سؤال یا مشکلی درباره‌ی سفارش‌تان دارید؟ از راه‌های زیر با ما در تماس باشید. قبل از آن، شاید پاسخ را در <a href="{% url 'shop:faq' %}">سوالات متداول</a> پیدا کنید.</p>
+    <div class="row"><span class="muted">تلفن</span><span dir="ltr">{{ info.phone }}</span></div>
+    <div class="row"><span class="muted">موبایل</span><span dir="ltr">{{ info.mobile }}</span></div>
+    <div class="row"><span class="muted">ایمیل</span><span dir="ltr">{{ info.email }}</span></div>
+    <div class="row"><span class="muted">نشانی</span><span>{{ info.address }}</span></div>
+    <div class="row"><span class="muted">ساعت پاسخگویی</span><span>{{ info.hours }}</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}سفارش‌های من{% endblock %}
+
+{% block content %}
+<h1 class="page-title">سفارش‌های من</h1>
+<div class="grid three">
+    {% for order in orders %}
+        <div class="box">
+            <div class="row"><b>سفارش {{ order.id|fa_number }}</b>
+                <span class="badge {% if order.status == 'CAN' or order.status == 'RET' %}gray{% elif order.paid %}ok{% endif %}">{{ order.get_status_fa }}</span></div>
+            <div class="row"><span class="muted">تاریخ ثبت</span><span>{{ order.created|jdate }}</span></div>
+            <div class="row"><span class="muted">تعداد قلم</span><span>{{ order.items.count|fa_number }}</span></div>
+            <div class="row sum"><span>مبلغ کل</span><span>{{ order.get_finel_cost|toman }} تومان</span></div>
+            <a class="btn full" href="{% url 'order:order_detail' order.id %}">مشاهده جزئیات</a>
+            <a class="back" href="{% url 'order:order_invoice' order.id %}" target="_blank" rel="noopener">فاکتور / چاپ</a>
+        </div>
+    {% empty %}
+        <p class="muted">هنوز سفارشی ثبت نکرده‌اید.</p>
+    {% endfor %}
+</div>
+{% endblock %}

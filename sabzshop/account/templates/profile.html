@@ -1,0 +1,22 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}پروفایل من{% endblock %}
+
+{% block content %}
+<h1 class="page-title">پروفایل من</h1>
+<div class="box auth wide-auth">
+    {% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}
+    <div class="row"><span class="muted">شماره موبایل</span><span dir="ltr">{{ user.phone }}</span></div>
+    <form method="post" class="form">
+        {% csrf_token %}
+        {% for field in form %}
+            {{ field.label_tag }}
+            {{ field }}
+            {% for error in field.errors %}<div class="alert">{{ error }}</div>{% endfor %}
+        {% endfor %}
+        <button type="submit" class="btn full">ذخیره</button>
+    </form>
+    <a class="back" href="{% url 'account:addresses' %}">آدرس‌های من</a>
+    <a class="back" href="{% url 'order:order_list' %}">سفارش‌های من</a>
+</div>
+{% endblock %}

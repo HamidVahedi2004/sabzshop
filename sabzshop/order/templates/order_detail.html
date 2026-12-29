@@ -1,0 +1,96 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}سفارش {{ order.id }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">سفارش شماره {{ order.id|fa_number }}
+    <span class="badge {% if order.status == 'CAN' or order.status == 'RET' %}gray{% elif order.paid %}ok{% endif %}">{{ order.get_status_fa }}</span>
+</h1>
+
+{% for message in messages %}<div class="note {{ message.tags }}">{{ message }}</div>{% endfor %}
+
+{% if order.status == 'CAN' %}
+    <div class="alert">
+        سفارش لغو شد{% if order.canceled_at %} (<bdi>{{ order.canceled_at|jdate }}</bdi>){% endif %}.
+        {% if order.paid %}مبلغ پرداختی شما طی ۳ تا ۷ روز کاری به حساب‌تان بازگردانده می‌شود.{% endif %}
+        {% if order.cancel_reason %}<br>دلیل: {{ order.cancel_reason }}{% endif %}
+    </div>
+{% elif order.status == 'RR' %}
+    <div class="alert">
+        درخواست مرجوعی شما ثبت شد{% if order.return_requested_at %} (<bdi>{{ order.return_requested_at|jdate }}</bdi>){% endif %} و در حال بررسی است.
+        <br>دلیل: {{ order.get_return_reason_display_fa }}{% if order.return_description %} — {{ order.return_description }}{% endif %}
+    </div>
+{% elif order.status == 'RET' %}
+    <div class="alert">مرجوعی این سفارش تأیید شد؛ مبلغ طی ۳ تا ۷ روز کاری به حساب‌تان بازگردانده می‌شود.</div>
+{% elif order.paid %}
+    {% with steps=order.get_steps %}
+        {% if steps %}
+            <ol class="steps">
+                {% for step in steps %}<li {% if step.done %}class="done"{% endif %}><span>{{ forloop.counter|fa_number }}</span>{{ step.title }}</li>{% endfor %}
+            </ol>
+        {% else %}
+            <div class="alert">{{ order.get_status_fa }}؛ مبلغ به شما بازگردانده می‌شود.</div>
+        {% endif %}
+    {% endwith %}
+    {% if order.tracking_code %}
+        <div class="box track">کد رهگیری پستی: <b dir="ltr">{{ order.tracking_code }}</b></div>
+    {% endif %}
+{% endif %}
+
+<div class="two">
+    <div class="box">
+        <h3 class="first">گیرنده</h3>
+        <div class="row"><span class="muted">نام</span><span>{{ order.firstname }} {{ order.lastname }}</span></div>
+        <div class="row"><span class="muted">موبایل</span><span>{{ order.phone }}</span></div>
+        <div class="row"><span class="muted">نشانی</span><span>{{ order.province }}، {{ order.city }}، {{ order.address }}</span></div>
+        <div class="row"><span class="muted">کد پستی</span><span>{{ order.postal_code }}</span></div>
+        <div class="row"><span class="muted">تاریخ ثبت</span><span>{{ order.created|jdatetime }}</span></div>
+    </div>
+    <div class="box">
+        <h3 class="first">کالاها</h3>
+        {% for item in order.items.all %}
+            <div class="row"><span>{{ item.quantity|fa_number }} × {{ item.product.name }}{% if item.size %} <span class="muted">(سایز <bdi>{{ item.size }}</bdi>)</span>{% endif %}</span><span>{{ item.get_cost|toman }}</span></div>
+        {% empty %}
+            <p class="muted">این سفارش کالایی ندارد.</p>
+        {% endfor %}
+        {% if order.discount %}<div class="row discount"><span>تخفیف{% if order.coupon_code %} (<bdi>{{ order.coupon_code }}</bdi>){% endif %}</span><span dir="ltr">−{{ order.discount|toman }}</span></div>{% endif %}
+        <div class="row"><span>هزینه ارسال</span><span>{{ order.get_post_cost|toman }}</span></div>
+        <div class="row sum"><span>جمع کل (تومان)</span><span>{{ order.get_finel_cost|toman }}</span></div>
+    </div>
+</div>
+
+{% if order.can_cancel %}
+    <details class="box action-box">
+        <summary>لغو سفارش</summary>
+        <form method="post" action="{% url 'order:order_cancel' order.id %}" class="form">
+            {% csrf_token %}
+            <label for="cancel-reason">دلیل لغو</label>
+            <select name="reason" id="cancel-reason">
+                {% for key, label in cancel_reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+            <p class="muted">{% if order.paid %}با لغو سفارش، مبلغ پرداختی طی ۳ تا ۷ روز کاری بازگردانده می‌شود.{% else %}این سفارش هنوز پرداخت نشده است.{% endif %} لغو سفارش قابل بازگشت نیست.</p>
+            <button type="submit" class="btn danger" onclick="return confirm('سفارش لغو شود؟')">تأیید لغو سفارش</button>
+        </form>
+    </details>
+{% endif %}
+
+{% if order.can_request_return %}
+    <details class="box action-box">
+        <summary>درخواست مرجوعی</summary>
+        <form method="post" action="{% url 'order:order_return' order.id %}" class="form">
+            {% csrf_token %}
+            <p class="muted">تا {{ return_days|fa_number }} روز بعد از تحویل به پست{% if order.return_deadline %} (<bdi>{{ order.return_deadline|jdate }}</bdi>){% endif %} می‌توانید درخواست مرجوعی ثبت کنید.</p>
+            <label for="return-reason">دلیل مرجوعی</label>
+            <select name="reason" id="return-reason">
+                {% for key, label in return_reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+            <label for="return-description">توضیحات</label>
+            <textarea name="description" id="return-description" maxlength="500" placeholder="مشکل را کوتاه توضیح دهید"></textarea>
+            <button type="submit" class="btn">ثبت درخواست مرجوعی</button>
+        </form>
+    </details>
+{% endif %}
+
+<a class="btn light outline invoice-btn" href="{% url 'order:order_invoice' order.id %}" target="_blank" rel="noopener">فاکتور / چاپ و PDF</a>
+<a class="back" href="{% url 'order:order_list' %}">بازگشت به سفارش‌ها</a>
+{% endblock %}

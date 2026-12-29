@@ -1,0 +1,73 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+
+{% block title %}سبد خرید{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">سبد خرید</h1>
+
+    {% if changed %}<div class="alert">بعضی کالاها به دلیل تغییر موجودی یا سایز، اصلاح یا حذف شدند.</div>{% endif %}
+    {% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}
+
+    <div class="box empty" id="cart-empty" {% if cart|length %}hidden{% endif %}>
+        <p>سبد خرید شما خالی است.</p>
+        <a class="btn" href="{% url 'shop:product_list' %}">مشاهده محصولات</a>
+    </div>
+
+    {% if cart|length %}
+        <div class="cartgrid" id="cart-content"
+             data-update-url="{% url 'cart:update_quantity' %}"
+             data-remove-url="{% url 'cart:remove_item' %}">
+            <div class="box">
+                {% for item in cart %}
+                    <div class="item" data-key="{{ item.key }}">
+                        <a href="{{ item.product.get_absolute_url }}">
+                            {% with image=item.product.images.all.0 %}
+                                {% if image %}<img src="{{ image.image_field.url }}" alt="{{ item.product.name }}">{% else %}<div class="noimg">—</div>{% endif %}
+                            {% endwith %}
+                        </a>
+                        <div class="grow">
+                            <a href="{{ item.product.get_absolute_url }}"><b>{{ item.product.name }}</b></a>
+                            {% if item.size %}<div class="muted">سایز: <bdi>{{ item.size }}</bdi></div>{% endif %}
+                            <div class="muted">{{ item.price|toman }} تومان</div>
+                            <div class="qty">
+                                <button type="button" data-action="add" aria-label="افزایش">+</button>
+                                <span class="quantity">{{ item.quantity|fa_number }}</span>
+                                <button type="button" data-action="decrease" aria-label="کاهش">−</button>
+                            </div>
+                        </div>
+                        <div class="end">
+                            <b class="line-total">{{ item.total|toman }}</b>
+                            <button type="button" class="remove" data-action="remove">حذف</button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="box">
+                {% with coupon=cart.coupon %}
+                    <h3 class="first">کد تخفیف</h3>
+                    <div class="coupon" id="coupon" data-apply-url="{% url 'shop:coupon_apply' %}" data-remove-url="{% url 'shop:coupon_remove' %}">
+                        <form class="coupon-input" id="coupon-form" {% if coupon %}hidden{% endif %}>
+                            <input type="text" id="coupon-field" placeholder="کد تخفیف را وارد کنید" dir="ltr" autocomplete="off" maxlength="30">
+                            <button type="submit" class="btn">اعمال</button>
+                        </form>
+                        <div class="coupon-applied" id="coupon-applied" {% if not coupon %}hidden{% endif %}>
+                            <span>کد <b id="coupon-code" dir="ltr">{{ coupon.code }}</b> اعمال شد</span>
+                            <button type="button" class="linkbtn" id="coupon-remove">حذف</button>
+                        </div>
+                        <div class="coupon-error" id="coupon-error" hidden></div>
+                    </div>
+                {% endwith %}
+                <div class="row" style="margin-top: 14px"><span>جمع کالاها</span><span id="total_price">{{ cart.get_total_price|toman }}</span></div>
+                {% with discount=cart.get_discount %}
+                    <div class="row discount" id="discount_row" {% if not discount %}hidden{% endif %}><span>تخفیف</span><span dir="ltr">−<span id="discount_price">{{ discount|toman }}</span></span></div>
+                {% endwith %}
+                <div class="row"><span>هزینه ارسال</span><span id="post_price">{{ cart.get_post_price|toman }}</span></div>
+                <div class="row sum"><span>قابل پرداخت (تومان)</span><span id="final_price">{{ cart.get_final_price|toman }}</span></div>
+                <a class="btn full" href="{% url 'order:verify_phone' %}">ادامه و ثبت سفارش</a>
+                <a class="back" href="{% url 'shop:product_list' %}">ادامه خرید</a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% load shop_extras %}
+{% nav_categories as categories %}
+<nav class="nav">
+    <a href="{% url 'shop:product_list' %}">خانه</a>
+    {% for c in categories %}
+        <a href="{{ c.get_absolute_url }}">{{ c.name }}</a>
+    {% endfor %}
+</nav>

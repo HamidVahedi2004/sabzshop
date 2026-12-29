@@ -1,0 +1,17 @@
+{% extends 'parent/base.html' %}
+{% block title %}تأیید کد{% endblock %}
+
+{% block content %}
+<div class="box auth">
+    <h1>کد تأیید</h1>
+    <p class="muted">کد ۶ رقمی را وارد کنید.</p>
+    {% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}
+    <form method="post" class="form">
+        {% csrf_token %}
+        <label for="code">کد فعال‌سازی</label>
+        <input class="code" type="text" name="code" id="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
+        <button type="submit" class="btn full">تأیید و ادامه</button>
+    </form>
+    <a class="back" href="{% url 'order:verify_phone' %}">تغییر شماره یا دریافت کد جدید</a>
+</div>
+{% endblock %}

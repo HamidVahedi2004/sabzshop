@@ -1,0 +1,26 @@
+﻿{% load shop_extras static %}
+<header class="site-header">
+    <div class="wrap bar">
+        <a class="logo" href="{% url 'shop:product_list' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">مدرن شاپ</a>
+        {% include 'partials/navigation.html' %}
+        <form class="search" action="{% url 'shop:product_list' %}" method="get" role="search">
+            <input type="search" name="q" value="{{ request.GET.q }}" placeholder="جستجوی محصول…" aria-label="جستجوی محصول" autocomplete="off" data-suggest-url="{% url 'shop:search_suggest' %}">
+            <div class="suggest" id="suggest" hidden></div>
+        </form>
+        {% if user.is_authenticated %}
+            <details class="usermenu">
+                <summary>پروفایل ▾</summary>
+                <div class="menu">
+                    <a href="{% url 'account:profile' %}">مشخصات من</a>
+                    <a href="{% url 'account:addresses' %}">آدرس‌های من</a>
+                    <a href="{% url 'shop:wishlist' %}">علاقه‌مندی‌ها</a>
+                    <a href="{% url 'order:order_list' %}">سفارش‌های من</a>
+                    <form method="post" action="{% url 'order:logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
+                </div>
+            </details>
+        {% else %}
+            <a class="orders-link" href="{% url 'order:verify_phone' %}">ورود / ثبت‌نام</a>
+        {% endif %}
+        <a class="cartbtn" href="{% url 'cart:cart_detail' %}">سبد خرید <span class="count" id="item_count">{{ cart|length|fa_number }}</span></a>
+    </div>
+</header>

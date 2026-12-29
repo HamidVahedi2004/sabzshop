@@ -1,0 +1,83 @@
+{% extends 'parent/base.html' %}
+
+{% block title %}{% if category %}{{ category.name }}{% else %}فروشگاه پوشاک و کفش{% endif %}{% endblock %}
+
+{% block content %}
+    {% load shop_extras %}
+    {% if not category and not request.GET %}
+        <section class="hero">
+            <div>
+                <h1>لباس و کفش روزمره،<br>با قیمت منصفانه</h1>
+                <p>انتخاب کنید و به سبد خرید اضافه کنید.</p>
+                <a class="btn light" href="#products">مشاهده محصولات</a>
+            </div>
+            {% with first=products.0 %}
+                {% if first.images.all %}<img src="{{ first.images.all.0.image_field.url }}" alt="{{ first.name }}">{% endif %}
+            {% endwith %}
+        </section>
+    {% endif %}
+
+    <h1 class="page-title" id="products">
+        {% if request.GET.q %}نتایج جستجو برای «{{ request.GET.q }}»{% elif category %}{{ category.name }}{% else %}همه محصولات{% endif %}
+    </h1>
+
+    <div class="shop-layout">
+        <aside class="sidebar" id="sidebar">
+            <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false">دسته‌بندی و فیلتر ▾</button>
+            <div class="sidebar-body">
+                <h3>دسته‌بندی</h3>
+                <a href="{% url 'shop:product_list' %}" {% if not category %}class="on"{% endif %}>همه محصولات</a>
+                {% for ct in categoryes %}
+                    <a href="{{ ct.get_absolute_url }}" {% if category.slug == ct.slug %}class="on"{% endif %}>{{ ct.name }}</a>
+                {% endfor %}
+
+                <h3>فیلتر و مرتب‌سازی</h3>
+                <form method="get">
+                    {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
+                    <label><input type="checkbox" name="available" value="1" {% if request.GET.available == "1" %}checked{% endif %}> فقط کالاهای موجود</label>
+                    <label><input type="radio" name="gender" value="" {% if not request.GET.gender %}checked{% endif %}> همه</label>
+                    <label><input type="radio" name="gender" value="men" {% if request.GET.gender == "men" %}checked{% endif %}> مردانه</label>
+                    <label><input type="radio" name="gender" value="women" {% if request.GET.gender == "women" %}checked{% endif %}> زنانه</label>
+                    <h3 class="price-title">محدوده قیمت (تومان)</h3>
+                    <div class="price-range">
+                        <input type="text" name="min_price" inputmode="numeric" autocomplete="off" aria-label="حداقل قیمت" placeholder="از {{ price_bounds.low|toman }}" value="{% if min_price is not None %}{{ min_price }}{% endif %}">
+                        <input type="text" name="max_price" inputmode="numeric" autocomplete="off" aria-label="حداکثر قیمت" placeholder="تا {{ price_bounds.high|toman }}" value="{% if max_price is not None %}{{ max_price }}{% endif %}">
+                    </div>
+                    <select name="sort" aria-label="مرتب‌سازی">
+                        {% for key, title in sorts %}
+                            <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn full">اعمال</button>
+                    {% if request.GET.q or request.GET.min_price or request.GET.max_price or request.GET.available or request.GET.gender %}
+                        <a class="clear-filters" href="{{ request.path }}">حذف همه فیلترها</a>
+                    {% endif %}
+                </form>
+            </div>
+        </aside>
+
+        <div>
+            <div class="grid three">
+                {% for product in products %}
+                    {% include 'partials/product_card.html' %}
+                {% empty %}
+                    <p class="muted">محصولی پیدا نشد.</p>
+                {% endfor %}
+            </div>
+
+            {% if page.paginator.num_pages > 1 %}
+                <nav class="pages" aria-label="صفحه‌ها">
+                    {% if page.has_previous %}
+                        <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.previous_page_number }}#products">قبلی</a>
+                    {% endif %}
+                    {% for number in page.paginator.page_range %}
+                        <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ number }}#products" {% if number == page.number %}class="on"{% endif %}>{{ number|fa_number }}</a>
+                    {% endfor %}
+                    {% if page.has_next %}
+                        <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.next_page_number }}#products">بعدی</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

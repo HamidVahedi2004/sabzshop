@@ -1,0 +1,17 @@
+{% extends 'parent/base.html' %}
+{% block title %}ورود / ثبت‌نام{% endblock %}
+
+{% block content %}
+<div class="box auth">
+    <h1>ورود / ثبت‌نام</h1>
+    <p class="muted">برای ادامه، شماره موبایل خود را وارد کنید.</p>
+    {% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}
+    <form method="post" novalidate class="form">
+        {% csrf_token %}
+        <label for="id_phone">شماره موبایل</label>
+        {{ form.phone }}
+        {% for error in form.phone.errors %}<div class="alert">{{ error }}</div>{% endfor %}
+        <button type="submit" class="btn full">ارسال کد تأیید</button>
+    </form>
+</div>
+{% endblock %}

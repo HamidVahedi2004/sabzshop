@@ -1,0 +1,78 @@
+{% extends 'admin/base_site.html' %}
+{% load shop_extras %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">خانه</a> › داشبورد فروش</div>
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+    .dash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .dash .tile { background: var(--body-bg, #fff); border: 1px solid var(--hairline-color, #ddd); border-radius: 10px; padding: 14px 16px; }
+    .dash .tile small { display: block; color: var(--body-quiet-color, #666); }
+    .dash .tile b { font-size: 22px; }
+    .dash .tile.warn b { color: #c2410c; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .bars { display: flex; align-items: flex-end; gap: 8px; height: 160px; margin: 8px 0 4px; }
+    .bars div { flex: 1; background: #0f5c45; border-radius: 6px 6px 0 0; min-height: 3px; }
+    .bar-labels { display: flex; gap: 8px; font-size: 11px; color: var(--body-quiet-color, #666); }
+    .bar-labels span { flex: 1; text-align: center; }
+    .dash-table { width: 100%; }
+    @media (max-width: 800px) { .dash { grid-template-columns: 1fr 1fr; } .cols { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <div class="dash">
+        <div class="tile"><small>فروش امروز (تومان)</small><b>{{ today_total|toman }}</b><small>{{ today_orders|fa_number }} سفارش پرداخت‌شده</small></div>
+        <div class="tile"><small>فروش ۳۰ روز اخیر (تومان)</small><b>{{ month_total|toman }}</b><small>{{ month_orders|fa_number }} سفارش پرداخت‌شده</small></div>
+        <div class="tile {% if waiting %}warn{% endif %}"><small>سفارش‌های منتظر بررسی</small><b>{{ waiting|fa_number }}</b><small><a href="{% url 'admin:order_order_changelist' %}?paid__exact=1&status__exact=PR">مشاهده</a></small></div>
+        <div class="tile"><small>سفارش‌های پرداخت‌نشده</small><b>{{ unpaid|fa_number }}</b><small>رها شده در مرحله‌ی پرداخت</small></div>
+    </div>
+
+    <div class="cols">
+        <div class="module">
+            <h2>فروش ۷ روز اخیر</h2>
+            <div class="bars">{% for d in days %}<div style="height: {{ d.percent }}%" title="{{ d.day|jnum }}: {{ d.total|toman }} تومان"></div>{% endfor %}</div>
+            <div class="bar-labels">{% for d in days %}<span>{{ d.day|jshort }}</span>{% endfor %}</div>
+        </div>
+
+        <div class="module">
+            <h2>پرفروش‌ترین کالاها</h2>
+            <table class="dash-table">
+                <thead><tr><th>کالا</th><th>تعداد فروش</th><th>مبلغ (تومان)</th></tr></thead>
+                {% for p in top_products %}
+                    <tr><td><a href="{% url 'admin:shop_product_change' p.product__id %}">{{ p.product__name }}</a></td><td>{{ p.sold|fa_number }}</td><td>{{ p.revenue|toman }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="3">هنوز فروشی ثبت نشده است.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <div class="module">
+            <h2>موجودی کم ({{ low_count|fa_number }} کالا با موجودی {{ low_limit|fa_number }} یا کمتر)</h2>
+            <table class="dash-table">
+                <thead><tr><th>کالا</th><th>موجودی</th></tr></thead>
+                {% for p in low_stock %}
+                    <tr><td><a href="{% url 'admin:shop_product_change' p.id %}">{{ p.name }}</a></td><td>{{ p.inventory|fa_number }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="2">همه‌ی کالاها موجودی کافی دارند.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <div class="module">
+            <h2>آخرین سفارش‌های پرداخت‌شده</h2>
+            <table class="dash-table">
+                <thead><tr><th>سفارش</th><th>مشتری</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead>
+                {% for o in last_orders %}
+                    <tr><td><a href="{% url 'admin:order_order_change' o.id %}">{{ o.id|fa_number }}</a></td><td>{{ o.firstname }} {{ o.lastname }}</td><td>{{ o.created|jdatetime }}</td><td>{{ o.get_status_fa }}</td><td>{{ o.get_finel_cost|toman }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="5">هنوز سفارشی نیست.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

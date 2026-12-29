@@ -1,0 +1,89 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+    <div class="crumb">
+        <a href="{% url 'shop:product_list' %}">خانه</a> /
+        <a href="{{ product.category.get_absolute_url }}">{{ product.category }}</a> /
+        {{ product.name }}
+    </div>
+
+    <div class="two">
+        <div>
+            {% with images=product.images.all %}
+                {% if images %}
+                    <img class="photo" id="main-photo" src="{{ images.0.image_field.url }}" alt="{{ product.name }}">
+                    {% if images|length > 1 %}
+                        <div class="thumbs">
+                            {% for img in images %}
+                                <button type="button" data-src="{{ img.image_field.url }}">
+                                    <img src="{{ img.image_field.url }}" alt="{{ img.title }}">
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="noimg photo">بدون تصویر</div>
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="box">
+            <div class="muted">{{ product.category }}</div>
+            <h1>{{ product.name }}</h1>
+            {% if product.inventory %}
+                <div class="stock">● موجود در انبار</div>
+            {% else %}
+                <div class="stock out">● ناموجود</div>
+            {% endif %}
+
+            <div class="price">
+                <div>
+                    {% if product.off %}<s>{{ product.price|toman }}</s>{% endif %}
+                    <b>{{ product.new_price|toman }} <small>تومان</small></b>
+                </div>
+                {% if product.off %}<span class="badge">٪{{ product|off_percent|fa_number }} تخفیف</span>{% endif %}
+            </div>
+
+            {% with sizes=product.sizes %}
+                {% if sizes %}
+                    <h3>انتخاب سایز</h3>
+                    <div class="sizes" id="sizes">
+                        {% for size in sizes %}
+                            <label><input type="radio" name="size" value="{{ size }}" {% if sizes|length == 1 %}checked{% endif %}><span>{{ size }}</span></label>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <button type="button" class="btn full" id="add-cart" data-url="{% url 'cart:add_to_cart' product.id %}" {% if not product.inventory %}disabled{% endif %}>
+                افزودن به سبد خرید
+            </button>
+
+            {% with features=product.feature.all %}
+                {% if features %}
+                    <h3>ویژگی‌ها</h3>
+                    {% for f in features %}
+                        {% if f.name != 'سایز' %}
+                            <div class="row"><span class="muted">{{ f.name }}</span><span>{{ f.value }}</span></div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <h3>توضیحات</h3>
+            <p>{{ product.description|linebreaksbr }}</p>
+        </div>
+    </div>
+
+    {% if similar_post %}
+        <h2>کالاهای مشابه</h2>
+        <div class="grid">
+            {% for product in similar_post %}
+                {% include 'partials/product_card.html' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

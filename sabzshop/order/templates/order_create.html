@@ -1,0 +1,76 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+{% block title %}تکمیل سفارش{% endblock %}
+
+{% block content %}
+<h1 class="page-title">تکمیل سفارش</h1>
+<div class="cartgrid">
+    <div class="box">
+        <h3 class="first">مشخصات گیرنده</h3>
+        {% if addresses %}
+            <p class="muted">یکی از آدرس‌های ذخیره‌شده را انتخاب کنید یا مشخصات جدید بنویسید.</p>
+            <div class="addr-pick" id="addr-pick">
+                {% for a in addresses %}
+                    <label class="addr-opt"><input type="radio" name="saved" value="{{ a.id }}" {% if a.id == selected %}checked{% endif %}>
+                        <b>{{ a.title }}{% if a.is_default %} (پیش‌فرض){% endif %}</b>
+                        <span>{{ a.firstname }} {{ a.lastname }} — {{ a.city }}</span>
+                        <span>{{ a.address }}</span>
+                    </label>
+                {% endfor %}
+                <label class="addr-opt"><input type="radio" name="saved" value="new"><b>+ آدرس جدید</b><span>فرم را خالی کنید و بنویسید</span></label>
+            </div>
+            {{ addresses_json|json_script:"addr-data" }}
+        {% endif %}
+        <form method="post" class="form two-col" id="order-form">
+            {% csrf_token %}
+            {% for field in form %}
+                <div {% if field.name == 'address' %}class="wide"{% endif %}>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}<div class="alert">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            {% if can_save_address %}
+                <div class="wide"><label class="save-addr"><input type="checkbox" name="save_address" value="1" {% if not addresses %}checked{% endif %}> ذخیره این آدرس برای سفارش‌های بعدی</label></div>
+            {% endif %}
+            <div class="wide"><button type="submit" class="btn full">تأیید و ادامه به پرداخت</button></div>
+        </form>
+    </div>
+    <div class="box">
+        <h3 class="first">کالاهای شما</h3>
+        {% for item in cart %}
+            <div class="row"><span>{{ item.quantity|fa_number }} × {{ item.product.name }}{% if item.size %} <span class="muted">(سایز <bdi>{{ item.size }}</bdi>)</span>{% endif %}</span><span>{{ item.total|toman }}</span></div>
+        {% empty %}
+            <p class="muted">سبد خرید شما خالی است.</p>
+        {% endfor %}
+        <div class="row"><span>جمع کالاها</span><span>{{ cart.get_total_price|toman }}</span></div>
+        {% with discount=cart.get_discount %}
+            {% if discount %}<div class="row discount"><span>تخفیف</span><span dir="ltr">−{{ discount|toman }}</span></div>{% endif %}
+        {% endwith %}
+        <div class="row"><span>هزینه ارسال</span><span>{{ cart.get_post_price|toman }}</span></div>
+        <div class="row sum"><span>قابل پرداخت (تومان)</span><span>{{ cart.get_final_price|toman }}</span></div>
+    </div>
+</div>
+
+{% if addresses %}
+<script>
+(function () {
+    var data = document.getElementById('addr-data');
+    var pick = document.getElementById('addr-pick');
+    var form = document.getElementById('order-form');
+    if (!data || !pick || !form) return;
+    var list = JSON.parse(data.textContent);
+    var names = ['firstname', 'lastname', 'phone', 'province', 'city', 'address', 'postal_code'];
+    var save = form.querySelector('[name=save_address]');
+    pick.addEventListener('change', function (e) {
+        var chosen = list.filter(function (a) { return String(a.id) === e.target.value; })[0];
+        names.forEach(function (n) {
+            var input = form.querySelector('[name=' + n + ']');
+            if (input) input.value = chosen ? chosen[n] : '';
+        });
+        if (save) save.checked = !chosen;  // آدرس ذخیره‌شده دوباره ذخیره نمی‌شود
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

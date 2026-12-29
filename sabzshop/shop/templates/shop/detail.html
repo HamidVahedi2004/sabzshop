@@ -1,0 +1,262 @@
+{% extends 'parent/base.html' %}
+{% load shop_extras %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+    <div class="crumb">
+        <a href="{% url 'shop:product_list' %}">خانه</a> /
+        <a href="{{ product.category.get_absolute_url }}">{{ product.category }}</a> /
+        {{ product.name }}
+    </div>
+
+    <div class="two">
+        <div>
+            {% with images=product.images.all %}
+                {% if images %}
+                    <img class="photo" id="main-photo" src="{{ images.0.image_field.url }}" alt="{{ product.name }}">
+                    {% if images|length > 1 %}
+                        <div class="thumbs">
+                            {% for img in images %}
+                                <button type="button" data-src="{{ img.image_field.url }}">
+                                    <img src="{{ img.image_field.url }}" alt="{{ img.title }}">
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="noimg photo">بدون تصویر</div>
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="box">
+            <div class="muted">{{ product.category }}</div>
+            <div class="title-row">
+                <h1>{{ product.name }}</h1>
+                {% in_wishlist product.id as liked %}
+                <button type="button" class="heart big{% if liked %} on{% endif %}" data-url="{% url 'shop:wishlist_toggle' product.id %}" aria-pressed="{% if liked %}true{% else %}false{% endif %}" title="افزودن به علاقه‌مندی‌ها" aria-label="علاقه‌مندی">
+                    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.3 4.5c2.1 0 3.9 1.2 5.7 3.3 1.8-2.1 3.6-3.3 5.7-3.3 3.6 0 5.4 3.9 3.9 7.3C19.5 16.4 12 21 12 21z"/></svg>
+                </button>
+            </div>
+            <a class="rate-line" href="#reviews">
+                {% if rating_count %}
+                    <span class="stars" style="--p: {{ rating_avg|stars_percent }}%" aria-hidden="true">★★★★★</span>
+                    <b>{{ rating_avg|rating_fa }}</b>
+                    <span class="muted">({{ rating_count|fa_number }} دیدگاه)</span>
+                {% else %}
+                    <span class="muted">هنوز دیدگاهی ثبت نشده؛ اولین نفر باشید</span>
+                {% endif %}
+            </a>
+            {% if product.inventory %}
+                <div class="stock">● موجود در انبار</div>
+            {% else %}
+                <div class="stock out">● ناموجود</div>
+            {% endif %}
+
+            <div class="price">
+                <div>
+                    {% if product.off %}<s>{{ product.price|toman }}</s>{% endif %}
+                    <b>{{ product.new_price|toman }} <small>تومان</small></b>
+                </div>
+                {% if product.off %}<span class="badge">٪{{ product|off_percent|fa_number }} تخفیف</span>{% endif %}
+            </div>
+
+            {% with sizes=product.sizes %}
+                {% if sizes %}
+                    <h3>انتخاب سایز</h3>
+                    <div class="sizes" id="sizes">
+                        {% for size in sizes %}
+                            <label><input type="radio" name="size" value="{{ size }}" {% if sizes|length == 1 %}checked{% endif %}><span>{{ size }}</span></label>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <button type="button" class="btn full" id="add-cart" data-url="{% url 'cart:add_to_cart' product.id %}" {% if not product.inventory %}disabled{% endif %}>
+                افزودن به سبد خرید
+            </button>
+
+            {% for message in messages %}{% if message.extra_tags == 'stock' %}<div class="note {{ message.level_tag }}">{{ message }}</div>{% endif %}{% endfor %}
+            {% if not product.inventory %}
+                <div class="stock-alert">
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'shop:stock_alert' product.id %}">
+                            {% csrf_token %}
+                            {% if stock_alert %}
+                                <button type="submit" class="btn light outline full" title="به شماره {{ user.phone }} پیامک می‌دهیم">✓ اعلان فعال است (لغو)</button>
+                            {% else %}
+                                <button type="submit" class="btn light outline full">🔔 وقتی موجود شد خبرم کن</button>
+                            {% endif %}
+                        </form>
+                    {% else %}
+                        <a class="btn light outline full" href="{% url 'order:verify_phone' %}?next={{ request.path|urlencode }}">برای اطلاع از موجود شدن وارد شوید</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% with features=product.feature.all %}
+                {% if features %}
+                    <h3>ویژگی‌ها</h3>
+                    {% for f in features %}
+                        {% if f.name != 'سایز' %}
+                            <div class="row"><span class="muted">{{ f.name }}</span><span>{{ f.value }}</span></div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <h3>توضیحات</h3>
+            <p>{{ product.description|linebreaksbr }}</p>
+        </div>
+    </div>
+
+    <section class="box reviews" id="reviews">
+        <h2>دیدگاه و امتیاز کاربران</h2>
+
+        {% for message in messages %}
+            {% if message.extra_tags != 'stock' and message.extra_tags != 'qa' %}<div class="note {{ message.tags }}">{{ message }}</div>{% endif %}
+        {% endfor %}
+
+        <div class="rv-top">
+            <div class="rv-summary">
+                {% if rating_count %}
+                    <div class="rv-big">{{ rating_avg|rating_fa }} <small>از ۵</small></div>
+                    <span class="stars big" style="--p: {{ rating_avg|stars_percent }}%" aria-hidden="true">★★★★★</span>
+                    <div class="muted">از مجموع {{ rating_count|fa_number }} دیدگاه</div>
+                    <div class="rv-rec">٪{{ recommend_percent|fa_number }} از کاربران خرید این کالا را پیشنهاد کرده‌اند</div>
+                    <div class="bars">
+                        {% for row in distribution %}
+                            <div class="bar-row">
+                                <span>{{ row.star|fa_number }} ★</span>
+                                <div class="rv-track"><i style="width: {{ row.percent }}%"></i></div>
+                                <span class="muted">{{ row.count|fa_number }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="muted">هنوز دیدگاهی برای این کالا ثبت نشده است.</p>
+                {% endif %}
+            </div>
+
+            <div class="rv-form">
+                {% if user.is_authenticated %}
+                    <h3>{% if my_review %}ویرایش دیدگاه شما{% else %}دیدگاه خود را بنویسید{% endif %}</h3>
+                    <form method="post" action="{% url 'shop:review_submit' product.id %}">
+                        {% csrf_token %}
+                        <div class="rate-input" role="radiogroup" aria-label="امتیاز">
+                            {% for n in "54321" %}
+                                <input type="radio" name="rating" id="star{{ n }}" value="{{ n }}" {% if my_review and my_review.rating|stringformat:"d" == n %}checked{% endif %} required>
+                                <label for="star{{ n }}" title="{{ n }} ستاره">★</label>
+                            {% endfor %}
+                        </div>
+                        <div class="rec-input">
+                            <label><input type="radio" name="recommend" value="1" {% if not my_review or my_review.recommend %}checked{% endif %}> خرید این کالا را پیشنهاد می‌کنم</label>
+                            <label><input type="radio" name="recommend" value="0" {% if my_review and not my_review.recommend %}checked{% endif %}> پیشنهاد نمی‌کنم</label>
+                        </div>
+                        <textarea name="text" rows="4" maxlength="1000" placeholder="نظر خود را درباره کیفیت، اندازه و ... بنویسید (اختیاری)">{% if my_review %}{{ my_review.text }}{% endif %}</textarea>
+                        <button type="submit" class="btn">{% if my_review %}ذخیره تغییرات{% else %}ثبت دیدگاه{% endif %}</button>
+                    </form>
+                    {% if my_review %}
+                        <form method="post" action="{% url 'shop:review_delete' product.id %}" class="rv-delete">
+                            {% csrf_token %}
+                            <button type="submit" class="linkbtn" onclick="return confirm('دیدگاه شما حذف شود؟')">حذف دیدگاه من</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <h3>دیدگاه خود را بنویسید</h3>
+                    <p class="muted">برای ثبت امتیاز و دیدگاه ابتدا وارد حساب خود شوید.</p>
+                    <a class="btn" href="{% url 'order:verify_phone' %}?next={{ request.path|urlencode }}%23reviews">ورود / ثبت‌نام</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if reviews %}
+            <div class="rv-list">
+                {% for review in reviews %}
+                    <article class="rv">
+                        <div class="rv-head">
+                            <span class="stars" style="--p: {{ review.rating|stars_percent }}%" aria-label="{{ review.rating }} از ۵">★★★★★</span>
+                            <b>{{ review.user|reviewer_name }}</b>
+                            {% if review.is_buyer %}<span class="tag">خریدار این کالا</span>{% endif %}
+                            <span class="muted date">{{ review.created|jdate }}</span>
+                        </div>
+                        <div class="rv-rec-line {% if review.recommend %}yes{% else %}no{% endif %}">
+                            {% if review.recommend %}خرید این کالا را پیشنهاد می‌کنم{% else %}خرید این کالا را پیشنهاد نمی‌کنم{% endif %}
+                        </div>
+                        {% if review.text %}<p>{{ review.text|linebreaksbr }}</p>{% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="box qa" id="qa">
+        <h2>پرسش و پاسخ{% if question_count %} <small class="muted">({{ question_count|fa_number }} پرسش)</small>{% endif %}</h2>
+
+        {% for message in messages %}{% if message.extra_tags == 'qa' %}<div class="note {{ message.level_tag }}">{{ message }}</div>{% endif %}{% endfor %}
+
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'shop:question_submit' product.id %}" class="qa-form">
+                {% csrf_token %}
+                <textarea name="text" rows="3" minlength="5" maxlength="300" required placeholder="درباره این کالا سؤالی دارید؟ (مثلاً اندازه، جنس، رنگ)"></textarea>
+                <button type="submit" class="btn">ثبت پرسش</button>
+            </form>
+        {% else %}
+            <p class="muted">برای پرسیدن سؤال ابتدا وارد حساب خود شوید.</p>
+            <a class="btn" href="{% url 'order:verify_phone' %}?next={{ request.path|urlencode }}%23qa">ورود / ثبت‌نام</a>
+        {% endif %}
+
+        <div class="qa-list">
+            {% for q in questions %}
+                <article class="qa-item">
+                    <div class="rv-head">
+                        <b>{{ q.user|reviewer_name }}</b>
+                        {% if not q.approved %}<span class="tag wait">در انتظار تأیید</span>{% endif %}
+                        <span class="muted date">{{ q.created|jdate }}</span>
+                    </div>
+                    <p class="qa-q">❓ {{ q.text|linebreaksbr }}</p>
+
+                    {% for a in q.answer_list %}
+                        <div class="qa-answer{% if a.user.is_staff %} official{% endif %}">
+                            <div class="rv-head">
+                                {% if a.user.is_staff %}<span class="tag">پاسخ فروشگاه</span>{% else %}<b>{{ a.user|reviewer_name }}</b>{% endif %}
+                                {% if not a.approved %}<span class="tag wait">در انتظار تأیید</span>{% endif %}
+                                <span class="muted date">{{ a.created|jdate }}</span>
+                            </div>
+                            <p>{{ a.text|linebreaksbr }}</p>
+                        </div>
+                    {% endfor %}
+
+                    {% if q.approved and user.is_authenticated %}
+                        <details class="qa-reply">
+                            <summary>پاسخ دادن</summary>
+                            <form method="post" action="{% url 'shop:answer_submit' q.id %}">
+                                {% csrf_token %}
+                                <textarea name="text" rows="2" minlength="3" maxlength="500" required placeholder="اگر پاسخ را می‌دانید بنویسید"></textarea>
+                                <button type="submit" class="btn light outline">ثبت پاسخ</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                    {% if q.user_id == user.id %}
+                        <form method="post" action="{% url 'shop:question_delete' q.id %}" class="rv-delete">
+                            {% csrf_token %}
+                            <button type="submit" class="linkbtn" onclick="return confirm('پرسش شما حذف شود؟')">حذف پرسش من</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="muted">هنوز پرسشی برای این کالا ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if similar_post %}
+        <h2>کالاهای مشابه</h2>
+        <div class="grid">
+            {% for product in similar_post %}
+                {% include 'partials/product_card.html' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}
